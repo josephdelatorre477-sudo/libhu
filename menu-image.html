@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Menu — Libhu Hill Resort</title>
+  <style>
+    :root{ --bg:#0b0b0b; --fg:#fff; --muted:#cfcfcf; }
+    html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:Inter,Arial,Helvetica,sans-serif}
+    .wrap{max-width:920px;margin:24px auto;padding:16px}
+    .controls{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+    .btn{background:#fff;color:#111;padding:8px 12px;border-radius:8px;text-decoration:none;font-weight:700}
+    .hint{color:var(--muted);font-size:13px}
+    .img-frame{background:#000;padding:18px;border-radius:10px;display:flex;justify-content:center}
+    img{max-width:100%;height:auto;border-radius:6px;display:block}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="controls">
+      <button class="btn" id="backBtn">← Back to Menu</button>
+      <a class="btn" id="openFull" href="image/MENU%20CATERING.jpg" target="_blank" rel="noopener">Open full image</a>
+      <span class="hint">If the Back button doesn't work, <a href="index.html#menu" style="color:#fff;text-decoration:underline">click here</a>.</span>
+    </div>
+    <div class="img-frame">
+      <img src="image/MENU%20CATERING.jpg" alt="Libhu Hill Resort — Menu Catering">
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('backBtn').addEventListener('click', function(){
+      if(window.history.length>1) window.history.back(); else window.location.href = 'index.html#menu';
+    });
+  </script>
+</body>
+</html>

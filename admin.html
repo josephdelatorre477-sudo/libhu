@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin — Libhu Hill Resort</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#111; --ink-soft:#4d4d4d; --paper:#fff; --line:#e4e4e4; --line-strong:#cfcfcf;
+    --accent:#c1531f; --accent-dark:#9c421a; --focus:#1b3a5b; --ok:#1e7d34; --bg:#f7f6f4;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:'Inter',sans-serif; color:var(--ink); background:var(--bg); line-height:1.5;}
+  h1,h2,h3{font-weight:800; letter-spacing:-0.01em;}
+  input,textarea,button{font-family:inherit; font-size:14px;}
+  input[type=text],input[type=password],input[type=url],textarea{
+    width:100%; border:1.5px solid var(--line-strong); border-radius:8px; padding:10px 12px; background:#fff; color:var(--ink);
+  }
+  input:focus,textarea:focus{ outline:none; border-color:var(--focus); }
+  textarea{ resize:vertical; font-family:'IBM Plex Mono',monospace; font-size:13px; line-height:1.5; }
+  label{ display:block; font-size:12px; font-weight:700; margin-bottom:5px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.04em;}
+  .btn{ display:inline-flex; align-items:center; gap:6px; font-weight:700; font-size:13px; padding:9px 16px; border-radius:7px; border:1.5px solid var(--ink); cursor:pointer; background:#fff; color:var(--ink); }
+  .btn-primary{ background:var(--ink); color:#fff; }
+  .btn-primary:hover{ background:var(--accent); border-color:var(--accent); }
+  .btn-danger{ border-color:#b3261e; color:#b3261e; }
+  .btn-danger:hover{ background:#b3261e; color:#fff; }
+  .btn-small{ padding:6px 12px; font-size:12.5px; }
+
+  /* ---- login ---- */
+  #loginScreen{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
+  .login-card{ max-width:380px; width:100%; background:#fff; border:1px solid var(--line); border-radius:14px; padding:32px; }
+  .login-card h1{ font-size:20px; margin-bottom:8px; }
+  .login-card p{ font-size:13.5px; color:var(--ink-soft); margin-bottom:20px; }
+  .login-card .error{ color:#b3261e; font-size:13px; margin-top:8px; display:none; }
+
+  /* ---- app shell ---- */
+  #adminApp{ display:none; }
+  .admin-toolbar{
+    position:sticky; top:0; z-index:50; background:#fff; border-bottom:1px solid var(--line);
+    padding:14px 22px; display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;
+  }
+  .toolbar-title{ font-size:15px; font-weight:800; }
+  .toolbar-status{ font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--ok); }
+  .toolbar-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+
+  .admin-main{ display:grid; grid-template-columns:220px 1fr; gap:0; max-width:1200px; margin:0 auto; }
+  .admin-nav{ padding:22px 14px; position:sticky; top:57px; align-self:start; height:calc(100vh - 57px); overflow-y:auto; }
+  .admin-nav a{ display:block; padding:9px 12px; font-size:13.5px; font-weight:600; color:var(--ink-soft); border-radius:7px; text-decoration:none; }
+  .admin-nav a:hover{ background:#eee; color:var(--ink); }
+  .admin-sections{ padding:24px 24px 80px; min-width:0; }
+
+  .panel{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:24px; margin-bottom:20px; }
+  .panel h2{ font-size:17px; margin-bottom:4px; }
+  .panel .hint{ font-size:12.5px; color:var(--ink-soft); margin-bottom:18px; }
+  .field{ margin-bottom:14px; }
+  .field-row{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:700px){ .field-row{ grid-template-columns:1fr; } }
+
+  .admin-row{ border:1px dashed var(--line-strong); border-radius:10px; padding:16px; margin-bottom:12px; position:relative; }
+  .admin-row .row-remove{ position:absolute; top:10px; right:10px; }
+  .cat-card{ border:1.5px solid var(--line-strong); border-radius:10px; padding:16px; margin-bottom:14px; }
+  .cat-card .cat-head{ display:flex; gap:10px; align-items:flex-end; margin-bottom:10px; }
+  .cat-card .cat-head .field{ flex:1; margin-bottom:0; }
+
+  .room-edit-card{ border:1.5px solid var(--line-strong); border-radius:10px; padding:18px; margin-bottom:16px; }
+  .room-edit-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .room-edit-head strong{ font-size:15px; }
+  .img-thumbs{ display:flex; flex-wrap:wrap; gap:10px; margin:10px 0; }
+  .img-thumb{ position:relative; width:84px; height:84px; border-radius:8px; overflow:hidden; border:1.5px solid var(--line-strong); }
+  .img-thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .img-thumb .cover-badge{
+    position:absolute; bottom:0; left:0; right:0; background:rgba(17,17,17,0.75); color:#fff;
+    font-size:9.5px; text-align:center; padding:2px 0; letter-spacing:.03em;
+  }
+  .img-thumb .img-x{
+    position:absolute; top:2px; right:2px; width:20px; height:20px; border-radius:50%; border:0;
+    background:rgba(179,38,30,0.9); color:#fff; font-size:12px; cursor:pointer; line-height:1;
+  }
+  .img-thumb .img-cover-btn{
+    position:absolute; top:2px; left:2px; font-size:9px; background:rgba(255,255,255,0.9); border:0;
+    border-radius:4px; padding:2px 4px; cursor:pointer;
+  }
+  .upload-zone{ font-size:12.5px; color:var(--ink-soft); margin-top:6px; }
+  .upload-status{ font-size:11.5px; color:var(--ink-soft); margin-top:4px; }
+
+  .badge{ display:inline-block; font-family:'IBM Plex Mono',monospace; font-size:11px; background:var(--bg); border:1px solid var(--line-strong); border-radius:999px; padding:3px 10px; color:var(--ink-soft); margin-left:6px;}
+
+  @media (max-width:880px){
+    .admin-main{ grid-template-columns:1fr; }
+    .admin-nav{ position:static; height:auto; display:flex; flex-wrap:wrap; gap:4px; padding:16px 20px; }
+    .admin-nav a{ padding:7px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div class="login-card">
+    <h1>Libhu Hill Resort — Admin</h1>
+    <p>Enter the admin password to edit the website content. This is client-side only (no real login server), so please don't put sensitive/confidential data here.</p>
+    <label for="pwInput">Password</label>
+    <input type="password" id="pwInput" autocomplete="current-password">
+    <div style="margin-top:14px;"><button class="btn btn-primary" id="pwSubmit" style="width:100%;">Log in</button></div>
+    <div class="error" id="pwError">Incorrect password. Please try again.</div>
+  </div>
+</div>
+
+<div id="adminApp">
+  <div class="admin-toolbar">
+    <div>
+      <div class="toolbar-title">Libhu Hill Resort — Content Admin</div>
+      <div class="toolbar-status" id="saveStatus">Saved draft loaded.</div>
+    </div>
+    <div class="toolbar-actions">
+      <button class="btn" id="previewBtn">Preview Site</button>
+      <button class="btn" id="downloadBtn">Download data.js</button>
+      <button class="btn btn-danger" id="resetBtn">Reset to Default</button>
+      <button class="btn" id="logoutBtn">Log out</button>
+    </div>
+  </div>
+
+  <div class="admin-main">
+    <nav class="admin-nav">
+      <a href="#sec-howto">How to Use</a>
+      <a href="#sec-meta">SEO / Meta</a>
+      <a href="#sec-hero">Hero</a>
+      <a href="#sec-about">About</a>
+      <a href="#sec-reviews">Reviews</a>
+      <a href="#sec-services">Services</a>
+      <a href="#sec-rooms">Rooms</a>
+      <a href="#sec-restaurants">Restaurants</a>
+      <a href="#sec-menu">Menu</a>
+      <a href="#sec-amenities">Amenities</a>
+      <a href="#sec-gallery">Gallery</a>
+      <a href="#sec-policies">Policies</a>
+      <a href="#sec-faq">FAQ</a>
+      <a href="#sec-contact">Contact</a>
+      <a href="#sec-footer">Footer</a>
+    </nav>
+
+    <div class="admin-sections">
+
+      <div class="panel" id="sec-howto">
+        <h2>How this works</h2>
+        <p class="hint" style="margin-bottom:0;">
+          1) Edit whatever you want in the panels below — a draft is saved automatically in this browser (localStorage).<br>
+          2) Click <strong>"Preview Site"</strong> to see the changes right away (this works correctly once hosted online; on a local file it may not always reflect due to browser restrictions).<br>
+          3) When you're done, click <strong>"Download data.js"</strong> — this is the file you'll replace on your GitHub/Netlify so the new content shows up on the REAL live site that everyone sees.<br>
+          4) You never need to touch <code>index.html</code> itself — you'll only ever replace <code>data.js</code>.
+        </p>
+      </div>
+
+      <div class="panel" id="sec-meta">
+        <h2>SEO / Meta</h2>
+        <p class="hint">This is what shows up in Google search results and when the site is shared on Facebook/Messenger.</p>
+        <div class="field"><label>Site Title (tab title / Google result title)</label><input type="text" data-bind="meta.siteTitle"></div>
+        <div class="field"><label>Meta Description (summary shown in Google)</label><textarea rows="3" data-bind="meta.description"></textarea></div>
+        <div class="field"><label>Keywords (comma-separated)</label><input type="text" data-bind="meta.keywords"></div>
+        <div class="field"><label>Canonical URL (your site's real address)</label><input type="text" data-bind="meta.canonicalUrl"></div>
+      </div>
+
+      <div class="panel" id="sec-hero">
+        <h2>Hero (top of page)</h2>
+        <div class="field"><label>Tagline</label><input type="text" data-bind="hero.tagline"></div>
+        <div class="field"><label>Main Headline</label><input type="text" data-bind="hero.title"></div>
+        <div class="field"><label>Short Description</label><textarea rows="2" data-bind="hero.lede"></textarea></div>
+        <label>Quick Facts (the 4 numbers shown)</label>
+        <div id="listHeroFacts"></div>
+        <button type="button" class="btn btn-small" onclick="addArrItem('hero.facts')">+ Add Fact</button>
+      </div>
+
+      <div class="panel" id="sec-about">
+        <h2>About Us</h2>
+        <div class="field"><label>Eyebrow (small label above the title)</label><input type="text" data-bind="about.eyebrow"></div>
+        <div class="field"><label>Title</label><input type="text" data-bind="about.title"></div>
+        <div class="field"><label>Intro Paragraph</label><textarea rows="2" data-bind="about.intro"></textarea></div>
+        <label>Cards</label>
+        <div id="listAboutCards"></div>
+        <button type="button" class="btn btn-small" onclick="addArrItem('about.cards')">+ Add Card</button>
+        <div class="field" style="margin-top:18px;">
+          <label>Amenity Chips (one item per line)</label>
+          <textarea rows="6" id="chipsBox"></textarea>
+        </div>
+      </div>
+
+      <div class="panel" id="sec-reviews">
+        <h2>Guest Reviews</h2>
+        <div class="field-row">
+          <div class="field"><label>Overall Score</label><input type="text" data-bind="reviews.score"></div>
+          <div class="field"><label>Score Title (e.g. Very Good)</label><input type="text" data-bind="reviews.title"></div>
+        </div>
+        <div class="field"><label>Subtitle</label><input type="text" data-bind="reviews.subtitle"></div>
+        <label>Rating Breakdown</label>
+        <div id="listReviewRows"></div>
+        <button type="button" class="btn btn-small" onclick="addArrItem('reviews.rows')">+ Add Row</button>
+      </div>
+
+      <div class="panel" id="sec-services">
+        <h2>Services</h2>
+        <div id="listServices"></div>
+        <button type="button" class="btn btn-small" onclick="addArrItem('services')">+ Add Service</button>
+      </div>
+
+      <div class="panel" id="sec-rooms">
+        <h2>Room Types</h2>
+        <p class="hint">Upload multiple photos per room — the first photo is the cover shown on the room card. Guests can click "View Details" to see all photos plus the full info you enter here.</p>
+        <div id="listRooms"></div>
+        <button type="button" class="btn btn-small" onclick="addRoom()">+ Add Room Type</button>
+        <div class="field" style="margin-top:18px;">
+          <label>Note below Rooms</label>
+          <textarea rows="3" data-bind="roomsNote"></textarea>
+        </div>
+      </div>
+
+      <div class="panel" id="sec-restaurants">
+        <h2>Restaurants</h2>
+        <div id="listRestaurants"></div>
+        <button type="button" class="btn btn-small" onclick="addArrItem('restaurants')">+ Add Restaurant</button>
+      </div>
+
+      <div class="panel" id="sec-menu">
+        <h2>Menu</h2>
+        <p class="hint">Each category (e.g. "Rice", "Beef") has its own list. Write each item as <code>Name | Price</code> on its own line.</p>
+        <div id="listMenu"></div>
+        <button type="button" class="btn btn-small" onclick="addMenuCategory()">+ Add Menu Category</button>
+      </div>
+
+      <div class="panel" id="sec-amenities">
+        <h2>Amenities</h2>
+        <p class="hint">Write each amenity on its own line within each category.</p>
+        <div id="listAmenities"></div>
+        <button type="button" class="btn btn-small" onclick="addAmenityCategory()">+ Add Amenity Category</button>
+      </div>
+
+      <div class="panel" id="sec-gallery">
+        <h2>Gallery</h2>
+        <p class="hint">Add an image link (URL) if you have one — if left blank, it stays as a placeholder tile.</p>
+        <div id="listGallery"></div>
+        <button type="button" class="btn btn-small" onclick="addArrItem('gallery')">+ Add Tile</button>
+      </div>
+
+      <div class="panel" id="sec-policies">
+        <h2>Policies</h2>
+        <div id="listPolicies"></div>
+        <button type="button" class="btn btn-small" onclick="addArrItem('policies')">+ Add Policy</button>
+        <div class="field" style="margin-top:18px;">
+          <label>Nearby Places Note</label>
+          <textarea rows="2" data-bind="nearby"></textarea>
+        </div>
+      </div>
+
+      <div class="panel" id="sec-faq">
+        <h2>Frequently Asked Questions</h2>
+        <div id="listFaq"></div>
+        <button type="button" class="btn btn-small" onclick="addArrItem('faq')">+ Add FAQ</button>
+      </div>
+
+      <div class="panel" id="sec-contact">
+        <h2>Contact Info</h2>
+        <div class="field"><label>Address</label><textarea rows="2" data-bind="contact.address"></textarea></div>
+        <div class="field-row">
+          <div class="field"><label>Phone (for the tel: link, e.g. +639xxxxxxxxx)</label><input type="text" data-bind="contact.phone"></div>
+          <div class="field"><label>Phone Display Text</label><input type="text" data-bind="contact.phoneDisplay"></div>
+        </div>
+        <div class="field"><label>Email</label><input type="text" data-bind="contact.email"></div>
+        <div class="field-row">
+          <div class="field"><label>Facebook Link</label><input type="text" data-bind="contact.facebook"></div>
+          <div class="field"><label>Facebook Display Text</label><input type="text" data-bind="contact.facebookDisplay"></div>
+        </div>
+        <div class="field"><label>Google Maps Search Query</label><input type="text" data-bind="contact.mapQuery"></div>
+      </div>
+
+      <div class="panel" id="sec-footer">
+        <h2>Footer</h2>
+        <div class="field"><label>Footer Text</label><input type="text" data-bind="footer.text"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+/* =====================================================================
+   ADMIN LOGIC — client-side only, no backend.
+   Change ADMIN_PASSWORD below if you want to update the password.
+   ===================================================================== */
+const ADMIN_PASSWORD = "libhu2026";
+const LIVE_KEY = "libhuLiveData";
+
+/* ---------- login ---------- */
+function tryLogin(){
+  const val = document.getElementById('pwInput').value;
+  if(val === ADMIN_PASSWORD){
+    sessionStorage.setItem('libhuAdminAuth','1');
+    showApp();
+  } else {
+    document.getElementById('pwError').style.display = 'block';
+  }
+}
+document.getElementById('pwSubmit').addEventListener('click', tryLogin);
+document.getElementById('pwInput').addEventListener('keydown', e => { if(e.key === 'Enter') tryLogin(); });
+document.getElementById('logoutBtn').addEventListener('click', () => {
+  sessionStorage.removeItem('libhuAdminAuth');
+  location.reload();
+});
+if(sessionStorage.getItem('libhuAdminAuth') === '1') showApp();
+
+function showApp(){
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('adminApp').style.display = 'block';
+  initAdmin();
+}
+
+/* ---------- data working copy ---------- */
+let currentData;
+function normalizeSavedImages(data){
+  if(!data || !Array.isArray(data.rooms)) return data;
+  data.rooms = data.rooms.map(room => {
+    if(!room) return { images: [] };
+    if(typeof room.images === 'string') {
+      room.images = room.images.split('\n').map(s => s.trim()).filter(Boolean);
+    }
+    if(!Array.isArray(room.images)) {
+      room.images = [];
+    }
+    return room;
+  });
+  return data;
+}
+function loadWorkingData(){
+  try{
+    const live = localStorage.getItem(LIVE_KEY);
+    if(live) return normalizeSavedImages(JSON.parse(live));
+  }catch(e){}
+  return normalizeSavedImages(JSON.parse(JSON.stringify(window.LIBHU_DATA)));
+}
+function getPath(obj, path){ return path.split('.').reduce((o,k)=>(o==null?o:o[k]), obj); }
+function setPath(obj, path, value){
+  const parts = path.split('.');
+  let o = obj;
+  for(let i=0;i<parts.length-1;i++) o = o[parts[i]];
+  o[parts[parts.length-1]] = value;
+}
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escAttr(s){ return esc(s).replace(/"/g,'&quot;'); }
+
+let saveTimer;
+function saveDraft(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    localStorage.setItem(LIVE_KEY, JSON.stringify(currentData));
+    const status = document.getElementById('saveStatus');
+    status.textContent = 'Draft saved — ' + new Date().toLocaleTimeString('en-PH');
+  }, 250);
+}
+
+/* ---------- delegated bindings for simple/scalar + simple array fields ---------- */
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if(t.hasAttribute('data-bind')){
+    setPath(currentData, t.getAttribute('data-bind'), t.value);
+    saveDraft();
+  } else if(t.hasAttribute('data-arr')){
+    const arr = getPath(currentData, t.getAttribute('data-arr'));
+    const idx = +t.getAttribute('data-idx');
+    const field = t.getAttribute('data-field');
+    if(field) arr[idx][field] = t.value; else arr[idx] = t.value;
+    saveDraft();
+  } else if(t.id === 'chipsBox'){
+    currentData.about.chips = t.value.split('\n').map(s=>s.trim()).filter(Boolean);
+    saveDraft();
+  }
+});
+
+// handle file inputs for list items (gallery / images)
+document.addEventListener('change', async (e) => {
+  const t = e.target;
+  if(!currentData || !t.matches('input[type="file"]')) return;
+  const files = Array.from(t.files || []);
+  if(!files.length) return;
+  const arrPath = t.getAttribute('data-arr');
+  const idx = +t.getAttribute('data-idx');
+  const field = t.getAttribute('data-field');
+  const arr = getPath(currentData, arrPath);
+  try{
+    const images = await Promise.all(files.map(f => compressImageFile(f)));
+    if(arr && arr[idx]){
+      const currentValue = arr[idx][field];
+      const isArrayField = Array.isArray(currentValue) || t.multiple;
+      if(isArrayField){
+        if(!Array.isArray(arr[idx][field])) arr[idx][field] = currentValue ? [currentValue] : [];
+        arr[idx][field] = arr[idx][field].concat(images);
+      } else {
+        arr[idx][field] = images[0] || '';
+      }
+      saveDraft();
+      rerenderList(arrPath);
+    }
+  }catch(err){ console.error('File processing failed', err); }
+  t.value = '';
+});
+
+/* ---------- generic simple-list editor (array of objects with text/textarea fields) ---------- */
+const listRegistry = {};
+function renderSimpleList(containerId, arrPath, fields, removable){
+  listRegistry[arrPath] = { containerId, fields, removable };
+  const container = document.getElementById(containerId);
+  const arr = getPath(currentData, arrPath);
+  container.innerHTML = arr.map((item, i) => `
+    <div class="admin-row">
+      ${removable ? `<button type="button" class="btn btn-small btn-danger row-remove" onclick="removeArrItem('${arrPath}',${i})">Remove</button>` : ''}
+      ${fields.map(f => {
+        if(f.type === 'textarea'){
+          return `<div class="field">
+            <label>${esc(f.label)}</label>
+            <textarea rows="${f.rows||2}" data-arr="${arrPath}" data-idx="${i}" data-field="${f.key}">${esc(item[f.key])}</textarea>
+          </div>`;
+        }
+        if(f.type === 'image'){
+          const imgValue = Array.isArray(item[f.key]) ? item[f.key][0] : item[f.key] || '';
+          return `<div class="field">
+            <label>${esc(f.label)}</label>
+            <input type="text" data-arr="${arrPath}" data-idx="${i}" data-field="${f.key}" value="${escAttr(imgValue)}">
+            <input type="file" accept="image/*" data-arr="${arrPath}" data-idx="${i}" data-field="${f.key}" data-image-upload="1" style="margin-top:8px;">
+            <div class="upload-help">Upload an image or paste a URL.</div>
+            ${imgValue ? `<div class="upload-preview"><img src="${escAttr(imgValue)}" alt="Preview"></div>` : ''}
+          </div>`;
+        }
+        if(f.type === 'images'){
+          const list = Array.isArray(item[f.key]) ? item[f.key] : [];
+          return `<div class="field">
+            <label>${esc(f.label)}</label>
+            <textarea rows="${Math.max(4, list.length + 1)}" data-arr="${arrPath}" data-idx="${i}" data-field="${f.key}" data-images="1">${esc(list.join('\n'))}</textarea>
+            <input type="file" accept="image/*" multiple data-arr="${arrPath}" data-idx="${i}" data-field="${f.key}" data-image-upload="1" style="margin-top:8px;">
+            <div class="upload-help">Upload multiple images, or paste one image URL per line.</div>
+            ${list.length ? `<div class="upload-preview">${list.map(url => `<img src="${escAttr(url)}" alt="Image"></img>`).join('')}</div>` : ''}
+          </div>`;
+        }
+        return `<div class="field">
+          <label>${esc(f.label)}</label>
+          <input type="text" data-arr="${arrPath}" data-idx="${i}" data-field="${f.key}" value="${escAttr(item[f.key])}">
+        </div>`;
+      }).join('')}
+    </div>`).join('') || '<p class="hint">No items yet — use the button below to add one.</p>';
+}
+// simple string-array list (no field key — item itself is the value)
+function renderStringList(containerId, arrPath){
+  listRegistry[arrPath] = { containerId, fields:null, removable:true, isString:true };
+  const container = document.getElementById(containerId);
+  const arr = getPath(currentData, arrPath);
+  container.innerHTML = arr.map((item,i) => `
+    <div class="admin-row">
+      <button type="button" class="btn btn-small btn-danger row-remove" onclick="removeArrItem('${arrPath}',${i})">Remove</button>
+      <div class="field"><label>Item ${i+1}</label><input type="text" data-arr="${arrPath}" data-idx="${i}" value="${escAttr(item)}"></div>
+    </div>`).join('') || '<p class="hint">No items yet.</p>';
+}
+
+function addArrItem(arrPath){
+  const arr = getPath(currentData, arrPath);
+  const reg = listRegistry[arrPath];
+  if(reg && reg.isString){ arr.push(''); }
+  else if(reg && reg.fields){ const obj={}; reg.fields.forEach(f=>obj[f.key]=''); arr.push(obj); }
+  else { arr.push({}); }
+  rerenderList(arrPath);
+  saveDraft();
+}
+function removeArrItem(arrPath, idx){
+  const arr = getPath(currentData, arrPath);
+  arr.splice(idx,1);
+  rerenderList(arrPath);
+  saveDraft();
+}
+function rerenderList(arrPath){
+  const reg = listRegistry[arrPath];
+  if(!reg) return;
+  if(reg.isString) renderStringList(reg.containerId, arrPath);
+  else renderSimpleList(reg.containerId, arrPath, reg.fields, reg.removable);
+}
+
+/* ---------- rooms: full editor with multi-image upload ---------- */
+function compressImageFile(file, maxDim, quality){
+  maxDim = maxDim || 1400; quality = quality || 0.82;
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        let { width, height } = img;
+        if(width > height && width > maxDim){ height = Math.round(height * maxDim / width); width = maxDim; }
+        else if(height > maxDim){ width = Math.round(width * maxDim / height); height = maxDim; }
+        const canvas = document.createElement('canvas');
+        canvas.width = width; canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderRooms(){
+  const container = document.getElementById('listRooms');
+  container.innerHTML = currentData.rooms.map((room, ri) => `
+    <div class="room-edit-card">
+      <div class="room-edit-head">
+        <strong>${esc(room.name || 'Untitled Room')}</strong>
+        <button type="button" class="btn btn-small btn-danger" onclick="removeRoom(${ri})">Remove Room</button>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Room Name</label><input type="text" value="${escAttr(room.name)}" onchange="updateRoomField(${ri},'name',this.value)"></div>
+        <div class="field"><label>Beds (e.g. 1 double bed / 6 bunk beds)</label><input type="text" value="${escAttr(room.beds)}" onchange="updateRoomField(${ri},'beds',this.value)"></div>
+      </div>
+      <div class="field"><label>Rating Line (e.g. Comfy beds, 8.8 – Based on 7 reviews)</label><input type="text" value="${escAttr(room.rating)}" onchange="updateRoomField(${ri},'rating',this.value)"></div>
+      <div class="field"><label>Description</label><textarea rows="3" onchange="updateRoomField(${ri},'description',this.value)">${esc(room.description)}</textarea></div>
+      <div class="field"><label>Tags / Badges (one per line)</label><textarea rows="4" onchange="updateRoomListField(${ri},'tags',this.value)">${esc((room.tags||[]).join('\n'))}</textarea></div>
+      <div class="field-row">
+        <div class="field"><label>Private Bathroom (one per line)</label><textarea rows="5" onchange="updateRoomListField(${ri},'bathroom',this.value)">${esc((room.bathroom||[]).join('\n'))}</textarea></div>
+        <div class="field"><label>View (one per line)</label><textarea rows="5" onchange="updateRoomListField(${ri},'view',this.value)">${esc((room.view||[]).join('\n'))}</textarea></div>
+      </div>
+      <div class="field"><label>Facilities (one per line)</label><textarea rows="6" onchange="updateRoomListField(${ri},'facilities',this.value)">${esc((room.facilities||[]).join('\n'))}</textarea></div>
+      <div class="field"><label>Smoking</label><input type="text" value="${escAttr(room.smoking)}" onchange="updateRoomField(${ri},'smoking',this.value)"></div>
+
+      <label>Photos (first photo = cover shown on the room card)</label>
+      <div class="img-thumbs" id="roomImgs-${ri}">
+        ${(room.images||[]).map((src, ii) => `
+          <div class="img-thumb">
+            <img src="${escAttr(src)}" alt="Room photo ${ii+1}">
+            ${ii===0 ? '<span class="cover-badge">COVER</span>' : `<button type="button" class="img-cover-btn" onclick="setRoomCover(${ri},${ii})">Set cover</button>`}
+            <button type="button" class="img-x" onclick="removeRoomImage(${ri},${ii})" aria-label="Remove photo">&times;</button>
+          </div>`).join('')}
+      </div>
+      <input type="file" accept="image/*" multiple onchange="handleRoomImages(event, ${ri})">
+      <div class="upload-zone">You can select multiple photos at once (hold Ctrl/Shift). Large photos are automatically resized to keep the site fast.</div>
+      <div class="upload-status" id="roomUploadStatus-${ri}"></div>
+    </div>`).join('');
+}
+
+function updateRoomField(i, field, val){ currentData.rooms[i][field] = val; renderRooms(); saveDraft(); }
+function updateRoomListField(i, field, val){
+  currentData.rooms[i][field] = val.split('\n').map(s=>s.trim()).filter(Boolean);
+  saveDraft();
+}
+function addRoom(){
+  currentData.rooms.push({
+    name:'New Room Type', beds:'', rating:'', description:'',
+    tags:[], bathroom:[], view:[], facilities:[], smoking:'No smoking', images:[]
+  });
+  renderRooms(); saveDraft();
+}
+function removeRoom(i){
+  if(!confirm('Remove this room type?')) return;
+  currentData.rooms.splice(i,1);
+  renderRooms(); saveDraft();
+}
+async function handleRoomImages(event, ri){
+  const files = Array.from(event.target.files || []);
+  if(!files.length) return;
+  const statusEl = document.getElementById('roomUploadStatus-'+ri);
+  statusEl.textContent = `Processing ${files.length} photo(s)...`;
+  for(let i=0;i<files.length;i++){
+    try{
+      const dataUrl = await compressImageFile(files[i]);
+      currentData.rooms[ri].images.push(dataUrl);
+    }catch(e){ console.error('Image upload failed', e); }
+  }
+  statusEl.textContent = '';
+  event.target.value = '';
+  renderRooms();
+  saveDraft();
+}
+function removeRoomImage(ri, ii){
+  currentData.rooms[ri].images.splice(ii,1);
+  renderRooms(); saveDraft();
+}
+function setRoomCover(ri, ii){
+  const imgs = currentData.rooms[ri].images;
+  const [chosen] = imgs.splice(ii,1);
+  imgs.unshift(chosen);
+  renderRooms(); saveDraft();
+}
+
+/* ---------- menu & amenities: category editors with line-based textareas ---------- */
+function renderMenu(){
+  const container = document.getElementById('listMenu');
+  container.innerHTML = currentData.menu.map((cat, ci) => `
+    <div class="cat-card">
+      <div class="cat-head">
+        <div class="field"><label>Category Title</label>
+          <input type="text" value="${escAttr(cat.title)}" onchange="updateMenuCatTitle(${ci}, this.value)">
+        </div>
+        <button type="button" class="btn btn-small btn-danger" onclick="removeMenuCategory(${ci})">Remove Category</button>
+      </div>
+      <label>Items (Name | Price — one per line)</label>
+      <textarea rows="${Math.max(4, cat.items.length+1)}" onchange="updateMenuCatItems(${ci}, this.value)">${esc(cat.items.map(it => it[0] + ' | ' + it[1]).join('\n'))}</textarea>
+    </div>`).join('');
+}
+function updateMenuCatTitle(i, val){ currentData.menu[i].title = val; saveDraft(); }
+function updateMenuCatItems(i, val){
+  currentData.menu[i].items = val.split('\n').map(l=>l.trim()).filter(Boolean).map(line => {
+    const parts = line.split('|');
+    const price = (parts.pop()||'').trim();
+    const name = parts.join('|').trim();
+    return [name, price];
+  });
+  saveDraft();
+}
+function addMenuCategory(){
+  currentData.menu.push({ title: 'New Category', items: [] });
+  renderMenu(); saveDraft();
+}
+function removeMenuCategory(i){
+  currentData.menu.splice(i,1);
+  renderMenu(); saveDraft();
+}
+
+function renderAmenities(){
+  const container = document.getElementById('listAmenities');
+  container.innerHTML = currentData.amenities.map((cat, ci) => `
+    <div class="cat-card">
+      <div class="cat-head">
+        <div class="field"><label>Category Title</label>
+          <input type="text" value="${escAttr(cat.title)}" onchange="updateAmenCatTitle(${ci}, this.value)">
+        </div>
+        <button type="button" class="btn btn-small btn-danger" onclick="removeAmenCategory(${ci})">Remove Category</button>
+      </div>
+      <label>Items (one per line)</label>
+      <textarea rows="${Math.max(3, cat.items.length+1)}" onchange="updateAmenCatItems(${ci}, this.value)">${esc(cat.items.join('\n'))}</textarea>
+    </div>`).join('');
+}
+function updateAmenCatTitle(i, val){ currentData.amenities[i].title = val; saveDraft(); }
+function updateAmenCatItems(i, val){
+  currentData.amenities[i].items = val.split('\n').map(l=>l.trim()).filter(Boolean);
+  saveDraft();
+}
+function addAmenityCategory(){
+  currentData.amenities.push({ title: 'New Category', items: [] });
+  renderAmenities(); saveDraft();
+}
+function removeAmenCategory(i){
+  currentData.amenities.splice(i,1);
+  renderAmenities(); saveDraft();
+}
+
+/* ---------- bind scalar fields (data-bind) with current values on load ---------- */
+function fillScalarFields(){
+  document.querySelectorAll('[data-bind]').forEach(el => {
+    const val = getPath(currentData, el.getAttribute('data-bind'));
+    if(val != null) el.value = val;
+  });
+  document.getElementById('chipsBox').value = (currentData.about.chips || []).join('\n');
+}
+
+/* ---------- init ---------- */
+function initAdmin(){
+  currentData = loadWorkingData();
+  fillScalarFields();
+
+  renderSimpleList('listHeroFacts', 'hero.facts', [
+    {key:'num', label:'Number'}, {key:'lbl', label:'Label'}
+  ], true);
+
+  renderSimpleList('listAboutCards', 'about.cards', [
+    {key:'title', label:'Card Title'}, {key:'text', label:'Card Text', type:'textarea'}
+  ], true);
+
+  renderSimpleList('listReviewRows', 'reviews.rows', [
+    {key:'label', label:'Category (e.g. Staff)'}, {key:'value', label:'Score (0-10)'}
+  ], true);
+
+  renderSimpleList('listServices', 'services', [
+    {key:'title', label:'Service Title'}, {key:'text', label:'Description', type:'textarea'}
+  ], true);
+
+  renderRooms();
+
+  renderSimpleList('listRestaurants', 'restaurants', [
+    {key:'name', label:'Restaurant Name'}, {key:'cuisine', label:'Cuisine'},
+    {key:'openFor', label:'Open For'}, {key:'ambience', label:'Ambience'}, {key:'dietary', label:'Dietary (optional)'}
+  ], true);
+
+  renderSimpleList('listGallery', 'gallery', [
+    {key:'label', label:'Label'}, {key:'img', label:'Image (URL or upload)', type:'image'}
+  ], true);
+
+  renderSimpleList('listPolicies', 'policies', [
+    {key:'label', label:'Policy'}, {key:'value', label:'Detail'}
+  ], true);
+
+  renderSimpleList('listFaq', 'faq', [
+    {key:'q', label:'Question'}, {key:'a', label:'Answer', type:'textarea'}
+  ], true);
+
+  renderMenu();
+  renderAmenities();
+}
+
+/* ---------- toolbar actions ---------- */
+document.getElementById('previewBtn').addEventListener('click', () => {
+  localStorage.setItem(LIVE_KEY, JSON.stringify(currentData));
+  window.open('index.html', '_blank');
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  // If the hosted data is marked protected, require password confirmation first
+  if(currentData && currentData.__protected){
+    const pw = prompt('This site data is protected. To reset to default, enter the admin password:');
+    if(pw !== ADMIN_PASSWORD){ alert('Reset cancelled — incorrect password.'); return; }
+  }
+  if(!confirm('Are you sure you want to reset everything to default? (Your edits will be lost.)')) return;
+  localStorage.removeItem(LIVE_KEY);
+  currentData = JSON.parse(JSON.stringify(window.LIBHU_DATA));
+  fillScalarFields();
+  initAdmin();
+  saveDraft();
+});
+
+document.getElementById('downloadBtn').addEventListener('click', () => {
+  const fileContent = `/* =====================================================================
+   LIBHU HILL RESORT — SITE CONTENT (exported from admin.html)
+   Upload/replace this file on your hosting (GitHub/Netlify/etc.) in the
+   same location as your previous data.js so the new edits go live.
+   Exported: ${new Date().toLocaleString('en-PH')}
+   ===================================================================== */
+
+window.LIBHU_DATA = ${JSON.stringify(currentData, null, 2)};
+`;
+  const blob = new Blob([fileContent], {type:'text/javascript'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'data.js';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+});
+</script>
+</body>
+</html>
